@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Section C: Protocol Roller</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Chakra Petch', sans-serif;
+      background-color: #030612;
+      transition: background-color 0.4s ease;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0; padding: 40px 0;
+      overflow-y: auto;
+    }
+
+    #aura-container {
+      margin-bottom: 25px; font-size: 32px; font-weight: 700;
+      color: #38bdf8; text-shadow: 0 0 10px #38bdf8;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 12px 45px; border-radius: 50px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .container {
+      text-align: center; background: rgba(15, 23, 42, 0.85);
+      padding: 40px; border-radius: 30px; width: 440px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+    }
+
+    #result-img {
+      width: 180px; 
+      height: 180px; 
+      border-radius: 20px;
+      margin-bottom: 20px; 
+      border: 4px solid #1e293b;
+      display: none; 
+      object-fit: cover;
+      object-position: center;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-anim { animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    .button-row { display: flex; gap: 15px; width: 100%; }
+    .futuristic-btn {
+      font-family: 'Chakra Petch'; font-weight: 700; font-size: 18px;
+      padding: 16px; margin-top: 20px; border-radius: 15px; border: none;
+      cursor: pointer; text-transform: uppercase; flex: 1; transition: 0.1s;
+    }
+    .futuristic-btn:active { transform: scale(0.95); }
+    #roll-btn { background: #0ea5e9; color: #020617; box-shadow: 0 4px 0 #075985; }
+    .shop-btn { background: #6366f1; color: white; box-shadow: 0 4px 0 #3730a3; }
+
+    #sad-corner {
+      position: fixed; bottom: 20px; right: 20px; color: #ef4444;
+      font-weight: 700; font-size: 24px; display: none;
+      text-shadow: 0 0 15px #ef4444; animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+    .overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.95); z-index: 1000;
+      justify-content: center; align-items: center; flex-direction: column;
+    }
+    .modal-box {
+      background: #0f172a; padding: 40px; border-radius: 30px;
+      border: 1px solid #38bdf8; text-align: center; width: 400px;
+    }
+    .choice-btn {
+      width: 100%; padding: 15px; margin: 10px 0; border-radius: 12px;
+      border: none; cursor: pointer; font-weight: 800; text-transform: uppercase;
+    }
+
+    .review-container {
+      width: 440px; background: rgba(15, 23, 42, 0.9);
+      padding: 30px; border-radius: 20px; border: 1px solid #6366f1; margin-top: 30px;
+    }
+    .rev-card { background: rgba(30,41,59,0.5); padding: 12px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #6366f1; }
+    #review-feed { max-height: 250px; overflow-y: auto; margin-top: 15px; }
+  </style>
+</head>
+<body>
+
+  <div id="aura-container">AURA: <span id="aura-val">0</span></div>
+
+  <div id="pity-overlay" class="overlay">
+    <div class="modal-box">
+      <h2>Are you tired of too many Bululas?</h2>
+      <button class="choice-btn" style="background:#dc2626; color:white;" onclick="handleChoice(true)">YES, MAKE IT STOP</button>
+      <button class="choice-btn" style="background:#16a34a; color:white;" onclick="handleChoice(false)">Nah, I like the noises</button>
+    </div>
+  </div>
+
+  <div id="shop-overlay" class="overlay">
+    <div class="modal-box">
+      <h2 style="color:#38bdf8;">AURA SHOP</h2>
+      <button class="choice-btn" style="background:#1e293b; color:white; border:1px solid #38bdf8;" onclick="buy('luck')">🍀 Double Luck (50k)</button>
+      <button class="choice-btn" style="background:#1e293b; color:white; border:1px solid #38bdf8;" onclick="buy('silence')">🔇 Mute Bulula (10k)</button>
+      <button id="bring-back-btn" class="choice-btn" style="background:#1e293b; color:#ef4444; border:1px solid #ef4444; display:none;" onclick="buy('restore')">🔄 Bring Back Bulula (Free)</button>
+      
+      <button class="choice-btn" style="background:#7f1d1d; color:white; border:1px solid #ef4444; margin-top: 20px;" onclick="wipeData()">⚠️ WIPE ALL DATA</button>
+      
+      <button class="choice-btn" style="background:#dc2626; color:white; margin-top: 10px;" onclick="toggleShop()">CLOSE</button>
+    </div>
+  </div>
+
+  <div id="sad-corner">Bulula is sad</div>
+
+  <div class="container">
+    <h1>🎲 MASTER ROLLER</h1>
+    <div id="result-container" style="height:320px; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+      <img id="result-img" src="">
+      <div id="status-text" style="font-size:22px; font-weight:700; color:#94a3b8;">Ready to roll...</div>
+    </div>
+    
+    <div class="button-row">
+      <button id="roll-btn" class="futuristic-btn" onclick="roll()">ROLL</button>
+      <button onclick="toggleShop()" class="futuristic-btn shop-btn">OPEN SHOP</button>
+    </div>
+  </div>
+
+  <div class="review-container">
+    <h3 style="color:#818cf8; margin-top:0;">REVIEWS</h3>
+    <input type="text" id="rev-name" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; background:#020617; border:1px solid #475569; color:white; border-radius:8px;" placeholder="Name">
+    <div style="display:flex; gap:5px; margin-bottom:10px; color:#fbbf24; cursor:pointer;" id="star-row">
+        <span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span>
+    </div>
+    <textarea id="rev-text" style="width:100%; box-sizing:border-box; padding:10px; background:#020617; border:1px solid #475569; color:white; border-radius:8px;" placeholder="Review..."></textarea>
+    <button class="futuristic-btn shop-btn" style="margin:10px 0; width:100%;" onclick="addReview()">Deploy Review</button>
+    <div id="review-feed"></div>
+  </div>
+
+  <audio id="flashSound" src="flashbang-cs_qoRhxLn.mp3"></audio>
+  <audio id="vineSound" src="vine-boom.mp3"></audio>
+  <audio id="bazookaSound" src="rip-my-granny-she-got-hit-by-a-bazooka.mp3"></audio>
+  <audio id="lazerSound" src="gx-panel-bangladesh.mp3"></audio>
+  <audio id="rizzzSound" src="the-weeknd-rizzz.mp3"></audio>
+  <audio id="omgSound" src="oh-my-god-meme.mp3"></audio>
+
+  <script>
+    let totalAura = parseInt(localStorage.getItem('aura')) || 0;
+    let reviewsList = JSON.parse(localStorage.getItem('reviews')) || [];
+    let flashStreak = 0;
+    let isRolling = false;
+    let rating = 5;
+
+    // Full Roster Loaded - Eye Lazer Kaizad is now neon yellow (#eab308)
+    let items = [
+      {id: "common", name: "Flashbang Bulula (Common)", img: "flashbangbulula.jpg", chance: 0.95, aura: 1, color: "#475569", sound: "flashSound"},
+      {id: "rare", name: "Vanila Ice Cream (Rare)", img: "vanila.jpg", chance: 0.01, aura: 100, color: "#166534", sound: "vineSound"},
+      {id: "legendary", name: "Flight Attendant Afnan (Legendary)", img: "flightattendantafnan.jpg", chance: 0.01, aura: 500, color: "#1e40af", sound: "vineSound"},
+      {id: "ultra", name: "Afnan Jumpscare (Ultra Rare)", img: "afnanjumpscare.jpg", chance: 0.01, aura: 1000, color: "#6b21a8", sound: "bazookaSound"},
+      {id: "ultra_leg", name: "Eye Lazer Kaizad (Ultra Legendary)", img: "eyelazerkaizad.jpg", chance: 0.01, aura: 2500, color: "#eab308", sound: "lazerSound"},
+      {id: "fire", name: "Fire Kaizad (Once In a Blue Moon)", img: "firekaizad.jpg", chance: 0.005, aura: 5000, color: "#9a3412", sound: "rizzzSound"},
+      {id: "malevolent", name: "Power Of Friendship! (Malevolent)", img: "poweroffriendship.jpg", chance: 0.005, aura: 10000, color: "#991b1b", sound: "omgSound"}
+    ];
+
+    document.getElementById('aura-val').innerText = totalAura.toLocaleString();
+
+    function renderReviews() {
+        const feed = document.getElementById('review-feed');
+        feed.innerHTML = '';
+        reviewsList.forEach(r => {
+            const card = document.createElement('div');
+            card.className = 'rev-card';
+            card.innerHTML = `<b>${r.name} <span style="color:#38bdf8; font-size:11px;">[Aura: ${r.aura}]</span></b><br><small style="color:#fbbf24;">${"★".repeat(r.rating)}</small><br><span style="color:#cbd5e1; font-size:14px;">${r.text}</span>`;
+            feed.appendChild(card);
+        });
+    }
+    
+    // Initial load of reviews
+    renderReviews();
+
+    function toggleShop() {
+        const s = document.getElementById('shop-overlay');
+        s.style.display = s.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function buy(type) {
+        if(type === 'restore') {
+            items.find(i => i.id === 'common').chance = 0.95;
+            document.getElementById('sad-corner').style.display = 'none';
+            document.getElementById('bring-back-btn').style.display = 'none';
+            alert("Bulula is back! The grind continues.");
+        } else {
+            alert("Not enough Aura or already owned!");
+        }
+    }
+
+    function wipeData() {
+        if (confirm("Are you sure you want to WIPE all your Aura and Reviews? This cannot be undone!")) {
+            localStorage.removeItem('aura');
+            localStorage.removeItem('reviews');
+            totalAura = 0;
+            reviewsList = [];
+            document.getElementById('aura-val').innerText = "0";
+            renderReviews();
+            alert("System Data Wiped Successfully.");
+            toggleShop();
+        }
+    }
+
+    function handleChoice(tired) {
+        document.getElementById('pity-overlay').style.display = 'none';
+        let bulula = items.find(i => i.id === 'common');
+        if(tired) {
+            bulula.chance = 0; 
+            document.getElementById('sad-corner').style.display = 'block';
+            document.getElementById('bring-back-btn').style.display = 'block';
+        } else {
+            bulula.chance = 0.50; 
+        }
+        flashStreak = 0;
+    }
+
+    function roll() {
+        if(isRolling) return;
+        isRolling = true;
+        
+        const btn = document.getElementById('roll-btn');
+        btn.disabled = true;
+
+        const totalW = items.reduce((s, i) => s + i.chance, 0);
+        const rand = Math.random() * totalW;
+        let cum = 0;
+        let chosen = items[0];
+
+        for (const item of items) {
+            cum += item.chance;
+            if (rand < cum) { chosen = item; break; }
+        }
+
+        const img = document.getElementById('result-img');
+        img.src = chosen.img;
+        img.style.display = 'block';
+        img.style.borderColor = chosen.color;
+        
+        img.classList.remove('pop-anim');
+        void img.offsetWidth; 
+        img.classList.add('pop-anim');
+
+        document.getElementById('status-text').innerText = chosen.name;
+        document.getElementById('status-text').style.color = chosen.color;
+        document.body.style.backgroundColor = chosen.color;
+
+        const s = document.getElementById(chosen.sound || 'flashSound');
+        if(s) {
+            s.currentTime = 0;
+            s.play().catch(e => console.log("Audio play blocked"));
+        }
+
+        totalAura += chosen.aura;
+        document.getElementById('aura-val').innerText = totalAura.toLocaleString();
+        localStorage.setItem('aura', totalAura);
+
+        if(chosen.id === 'common') {
+            flashStreak++;
+            if(flashStreak >= 5) {
+                setTimeout(() => document.getElementById('pity-overlay').style.display = 'flex', 500);
+            }
+        } else {
+            flashStreak = 0;
+        }
+
+        setTimeout(() => {
+            isRolling = false;
+            btn.disabled = false;
+        }, 150); 
+    }
+
+    function addReview() {
+        const name = document.getElementById('rev-name').value;
+        const text = document.getElementById('rev-text').value;
+        if(!name || !text) return;
+        
+        const newReview = { name, text, aura: totalAura, rating };
+        reviewsList.unshift(newReview); // Add to beginning of array
+        localStorage.setItem('reviews', JSON.stringify(reviewsList));
+        
+        renderReviews();
+        
+        document.getElementById('rev-name').value = "";
+        document.getElementById('rev-text').value = "";
+    }
+    
+    function setRating(r) { rating = r; }
+  </script>
+</body>
+</html>
